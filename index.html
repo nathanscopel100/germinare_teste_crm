@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRM Germinare</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+<script src="vendor/xlsx/xlsx.full.min.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
+</head>
+<body>
+
+<header class="topo">
+  <div class="marca">
+    <img src="assets/logo.png" alt="Germinare" class="logo">
+    <span class="marca-sep"></span>
+    <span class="marca-txt">CRM comercial · demonstração</span>
+  </div>
+  <nav class="abas" id="abas">
+    <button data-aba="geral" class="on">Visão geral</button>
+    <button data-aba="acao">Ação</button>
+    <button data-aba="hist">Histórico</button>
+    <button data-aba="envio">Leads enviados</button>
+  </nav>
+  <div class="topo-dir">
+    <span class="fonte" id="fonteTxt">—</span>
+    <button class="bt" id="btPlanilha">Carregar planilha</button>
+      <button class="bt" id="btReiniciar" title="Apaga o que foi criado nesta demonstração neste navegador">Reiniciar demo</button>
+    <input type="file" id="arquivo" accept=".xlsx,.xlsm" hidden>
+  </div>
+</header>
+
+<!-- ============ ABA 1: VISÃO GERAL ============ -->
+<main class="pg" id="pg-geral">
+  <div class="barra-filtros">
+    <div class="grupo">
+      <span class="rot">Atividades</span>
+      <div class="seg" id="fAtiv"><button data-v="semana" class="on">Da semana</button><button data-v="total">Totais</button></div>
+    </div>
+    <div class="grupo">
+      <span class="rot">Empresas contatadas</span>
+      <div class="seg" id="fPeriodo"><button data-v="mes" class="on">Mensal</button><button data-v="ano">Anual</button><button data-v="total">Total</button></div>
+    </div>
+    <div class="grupo">
+      <span class="rot">Posição em</span>
+      <input type="date" id="dataRef">
+    </div>
+    <div class="grupo cresce">
+      <div class="seg" id="fResp"><button data-v="" class="on">Todos</button><button data-v="Nathan">Nathan</button><button data-v="Arthur">Arthur</button><button data-v="Conrado">Conrado</button></div>
+    </div>
+  </div>
+
+  <div class="geral-wrap">
+    <div class="geral-esq">
+      <section class="kpis" id="kpisGeral"></section>
+
+      <section class="cartao">
+        <div class="cab">
+          <div><h2>Funil comercial</h2><p class="sub" id="funilSub"></p></div>
+          <span class="selo" id="funilData"></span>
+        </div>
+        <div class="funil" id="funil"></div>
+        <div class="funil-notas">
+          <span><b>Prospect</b> — sabemos quem é, ele ainda não respondeu ou não demonstrou interesse</span>
+          <span><b>Lead</b> — contatado, qualificado e com interesse demonstrado</span>
+          <span><b>Oportunidade</b> — encaminhado para corretagem ou consultoria</span>
+          <span><b>Cliente</b> — negócio fechado</span>
+        </div>
+      </section>
+
+      <section class="cartao">
+        <div class="cab">
+          <div><h2>Oportunidades</h2><p class="sub">Retorno da corretagem e da consultoria sobre os leads que você encaminhou.</p></div>
+          <div class="seg sm" id="fOport"><button data-v="mes" class="on">Mês</button><button data-v="ano">Ano</button><button data-v="total">Total</button></div>
+        </div>
+        <div class="oport" id="oport"></div>
+        <table class="tab" id="tabOport"></table>
+      </section>
+    </div>
+
+    <aside class="geral-dir">
+      <section class="cartao metas">
+        <div class="cab"><h2>Metas</h2><button class="bt sm" id="btEditarMetas">Editar</button></div>
+        <div id="metas"></div>
+      </section>
+      <section class="cartao">
+        <h2>Ritmo</h2>
+        <p class="sub">Contatos novos por mês nos últimos 6 meses.</p>
+        <div id="ritmo" class="ritmo"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<!-- ============ ABA 2: AÇÃO ============ -->
+<main class="pg oculto" id="pg-acao">
+  <div class="acao-topo">
+    <section class="cartao">
+      <div class="cab"><h2>Atividades do dia</h2><span class="selo" id="selDia"></span></div>
+      <div id="atvDia" class="lista-atv"></div>
+    </section>
+    <section class="cartao">
+      <div class="cab"><h2>Fila de trabalho</h2>
+        <div class="seg sm" id="fFila"><button data-v="follow" class="on">Follow-up</button><button data-v="novos">Novos contatos</button><button data-v="ligar">Ligações</button></div>
+      </div>
+      <div id="fila" class="lista-atv"></div>
+    </section>
+    <section class="cartao">
+      <div class="cab"><h2>Metas da agenda</h2><button class="bt sm" id="btEditarAgenda">Editar</button></div>
+      <p class="sub">Definidas no dia anterior. Marque conforme executa.</p>
+      <div id="metasAgenda"></div>
+    </section>
+  </div>
+
+  <section class="cartao">
+    <div class="cab">
+      <div><h2>Mapa da carteira</h2><p class="sub" id="mapaSub"></p></div>
+    </div>
+    <div class="chips" id="fMapa">
+      <button data-v="todos">Toda a carteira</button>
+      <button data-v="contatadas" class="on">Já contatadas</button>
+      <button data-v="tentando">Tentando contato</button>
+      <button data-v="conversa">Em conversa</button>
+      <button data-v="encerradas">Encerradas</button>
+      <button data-v="consultoria">Enviadas → consultoria</button>
+      <button data-v="corretagem">Enviadas → corretagem</button>
+    </div>
+    <div id="mapa"></div>
+    <div class="legenda">
+      <span><i class="pt q"></i>Quente</span><span><i class="pt m"></i>Morno</span>
+      <span><i class="pt f"></i>Frio</span><span><i class="pt s"></i>Sem temperatura</span>
+    </div>
+  </section>
+
+  <section class="cartao">
+    <div class="cab">
+      <div class="linha">
+        <h2>Calendário</h2>
+        <div class="seg sm" id="fVista"><button data-v="mes" class="on">Mês</button><button data-v="semana">Semana</button><button data-v="lista">Lista</button></div>
+      </div>
+      <div class="linha">
+        <label class="check"><input type="checkbox" id="fFeitos"> mostrar o que já foi feito</label>
+        <button class="bt sm" id="calPrev">‹</button><button class="bt sm" id="calHoje">Hoje</button><button class="bt sm" id="calNext">›</button>
+      </div>
+    </div>
+    <div class="cal-wrap">
+      <div>
+        <h3 id="calTitulo"></h3>
+        <div id="cal"></div>
+      </div>
+      <aside class="cal-lado">
+        <div class="bloco" id="boxDia"></div>
+        <div class="bloco"><h3 class="h3"><span>⚠ Retornos atrasados</span><span id="nAtr"></span></h3><div id="listaAtr"></div></div>
+        <div class="bloco"><h3 class="h3"><span>Em conversa sem retorno marcado</span><span id="nSem"></span></h3><div id="listaSem"></div></div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<!-- ============ ABA 3: HISTÓRICO ============ -->
+<main class="pg oculto" id="pg-hist">
+  <section class="cartao lancamento">
+    <div class="cab">
+      <div><h2>Lançamento</h2><p class="sub">Todos os campos são obrigatórios. O registro só vai para o histórico quando estiver completo.</p></div>
+      <span class="selo" id="selFaltam"></span>
+    </div>
+    <form id="formLanc" class="form-grid" autocomplete="off"></form>
+    <div class="form-rodape">
+      <div class="faltando" id="faltando"></div>
+      <button class="bt prim" id="btLancar" disabled>Lançar no histórico</button>
+    </div>
+  </section>
+
+  <section class="cartao">
+    <div class="cab">
+      <div><h2>Histórico</h2><p class="sub" id="histSub"></p></div>
+      <div class="linha">
+        <input type="search" id="buscaHist" placeholder="Buscar empresa, CNPJ, situação…">
+        <button class="bt trava" id="btTrava" aria-pressed="false">🔒 Histórico bloqueado</button>
+      </div>
+    </div>
+    <div class="rolagem"><table class="tab tab-hist" id="tabHist"></table></div>
+  </section>
+</main>
+
+<!-- ============ ABA 4: LEADS ENVIADOS ============ -->
+<main class="pg oculto" id="pg-envio">
+  <div class="envio-wrap">
+    <section class="cartao coluna-fila">
+      <div class="cab"><h2>Para enviar</h2><span class="selo" id="nFila"></span></div>
+      <div class="aviso-leandro">⚠ Perguntar sempre ao <b>Leandro</b> para qual corretor ou consultor enviar o cliente.</div>
+      <p class="sub">Leads com situação <b>Qualificado</b> ou <b>Enviar para…</b>. Arraste o card para a pessoa responsável.</p>
+      <div id="fila-envio" class="dropzona fila"></div>
+    </section>
+
+    <section class="cartao coluna-destino" data-destino="corretagem">
+      <div class="cab"><h2>Corretagem</h2><button class="bt sm" data-add="corretagem">+ pessoa</button></div>
+      <div class="pessoas" id="pes-corretagem"></div>
+    </section>
+
+    <section class="cartao coluna-destino" data-destino="consultoria">
+      <div class="cab"><h2>Consultoria</h2><button class="bt sm" data-add="consultoria">+ pessoa</button></div>
+      <div class="pessoas" id="pes-consultoria"></div>
+    </section>
+  </div>
+
+  <section class="cartao">
+    <div class="cab"><div><h2>Acompanhamento dos envios</h2><p class="sub">Retorno de quem recebeu o lead — é isso que alimenta o bloco de oportunidades da visão geral.</p></div></div>
+    <table class="tab" id="tabEnvios"></table>
+  </section>
+</main>
+
+<dialog id="dlgEmp"><div class="dlg-cab"><div><h2 id="empNome"></h2><div class="sub" id="empSub"></div></div><button class="bt sm" data-fecha>Fechar</button></div><div class="dlg-bd" id="empBd"></div></dialog>
+<dialog id="dlgEnvio"><div class="dlg-cab"><div><h2 id="envNome"></h2><div class="sub" id="envSub"></div></div><button class="bt sm" data-fecha>Fechar</button></div><div class="dlg-bd" id="envBd"></div></dialog>
+
+<script src="data/coords.js"></script>
+<script src="data/dados.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
